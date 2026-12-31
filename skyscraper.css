@@ -1,0 +1,2289 @@
+/* ==========================================================================
+   SKYSCRAPER GLASS
+   Dark blue curtain-wall glass, minimal chrome, gold used like brass trim.
+   Loaded last so it refines the existing theme without rewriting it.
+   ========================================================================== */
+
+:root {
+  --sky-ink: #050C18;
+  --sky-deep: #081627;
+  --sky-mid: #0D2340;
+  --glass-fill: linear-gradient(180deg, rgba(38, 70, 118, 0.22) 0%, rgba(10, 24, 44, 0.55) 100%);
+  --glass-edge: rgba(170, 200, 240, 0.14);
+  --glass-edge-strong: rgba(190, 215, 250, 0.24);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --brass: #C9A54C;
+  --brass-soft: #E2C887;
+  --pane-radius: 3px;
+}
+
+/* ── Facade: night-sky gradient, curtain-wall mullions, diagonal reflection ── */
+body.portfolio-dark:not(.nexus-theme) {
+  background-color: var(--sky-ink) !important;
+}
+
+body.portfolio-dark:not(.nexus-theme)::before {
+  background-image:
+    radial-gradient(ellipse 70% 45% at 70% -5%, rgba(70, 120, 200, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 35% at 15% 0%, rgba(201, 165, 76, 0.07) 0%, transparent 60%),
+    linear-gradient(180deg, #0A1B31 0%, #071325 40%, #040A14 100%) !important;
+}
+
+/* Fixed reflection: a pale streak of sky across the glass (doesn't scroll) */
+body.portfolio-dark:not(.nexus-theme)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    linear-gradient(112deg, transparent 0%, transparent 38%, rgba(140, 180, 240, 0.045) 48%, transparent 58%, transparent 100%);
+}
+
+/* ── The sheet: a spreadsheet grid that scrolls with the page ──
+   Built by skyscraper.js: grid, frozen column letters, row numbers,
+   and a cell highlight that follows the cursor. */
+:root {
+  --cell-w: 132px;
+  --cell-h: 44px;
+  --gutter: 34px;
+  --sheet-top: 70px;
+}
+
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.sheet-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    /* every column */
+    repeating-linear-gradient(90deg, rgba(180, 205, 240, 0.05) 0 1px, transparent 1px var(--cell-w)),
+    /* every fourth row: the building's floors */
+    repeating-linear-gradient(180deg, rgba(180, 205, 240, 0.045) 0 1px, transparent 1px calc(var(--cell-h) * 4)),
+    /* every row, barely there */
+    repeating-linear-gradient(180deg, rgba(180, 205, 240, 0.018) 0 1px, transparent 1px var(--cell-h));
+  background-position: var(--gutter) var(--sheet-top);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 1400px, rgba(0, 0, 0, 0.45) 3200px, rgba(0, 0, 0, 0.3) 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 1400px, rgba(0, 0, 0, 0.45) 3200px, rgba(0, 0, 0, 0.3) 100%);
+}
+
+/* Row numbers down the left edge */
+.sheet-rows {
+  position: absolute;
+  top: var(--sheet-top);
+  left: 0;
+  width: var(--gutter);
+  border-right: 1px solid rgba(180, 205, 240, 0.06);
+}
+
+.sheet-rows span {
+  display: block;
+  height: var(--cell-h);
+  line-height: var(--cell-h);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(190, 210, 240, 0.16);
+  transition: color 0.15s ease;
+}
+
+/* Frozen header row of column letters, tucked under the nav */
+.sheet-cols {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--nav-h, 70px);
+  height: 18px;
+  padding-left: var(--gutter);
+  display: flex;
+  pointer-events: none;
+  z-index: 999;
+  background: rgba(5, 12, 24, 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(180, 205, 240, 0.06);
+  overflow: hidden;
+}
+
+.sheet-cols span {
+  flex: 0 0 var(--cell-w);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 18px;
+  color: rgba(190, 210, 240, 0.2);
+  border-left: 1px solid rgba(180, 205, 240, 0.05);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.sheet-rows span.on,
+.sheet-cols span.on {
+  color: var(--brass);
+}
+
+.sheet-cols span.on {
+  background: rgba(201, 165, 76, 0.08);
+}
+
+/* The active cell under the cursor */
+.sheet-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cell-w);
+  height: var(--cell-h);
+  border: 1px solid rgba(201, 165, 76, 0.4);
+  background: rgba(201, 165, 76, 0.035);
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.12s ease-out;
+}
+
+.sheet-cursor::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 5px;
+  height: 5px;
+  background: var(--brass);
+}
+
+.sheet.cursor-on .sheet-cursor {
+  opacity: 1;
+}
+
+/* ── Drifting shapes and diagonal slashes, restored ──
+   Very slow, very small movement: they move, but you can't quite catch them. */
+body.portfolio-dark:not(.nexus-theme) .bg-accent-layer {
+  display: block !important;
+  z-index: -1 !important;
+}
+
+body.portfolio-dark .blob-1 {
+  opacity: 1 !important;
+  background: radial-gradient(circle at center, rgba(201, 165, 76, 0.07) 0%, rgba(201, 165, 76, 0.015) 45%, transparent 70%) !important;
+  animation: sky-drift-a 90s ease-in-out infinite alternate;
+}
+
+body.portfolio-dark .blob-2 {
+  opacity: 1 !important;
+  background: radial-gradient(circle at center, rgba(60, 110, 190, 0.2) 0%, rgba(20, 45, 90, 0.08) 50%, transparent 70%) !important;
+  animation: sky-drift-b 120s ease-in-out infinite alternate;
+}
+
+/* The big angled slash (and a thin twin beside it) */
+body.portfolio-dark .geometric-accent {
+  display: block !important;
+  position: absolute;
+  width: 34vw;
+  height: 160vh;
+  top: -30%;
+  right: 12%;
+  background: linear-gradient(180deg, rgba(90, 140, 210, 0.07) 0%, rgba(40, 80, 140, 0.03) 60%, transparent 100%) !important;
+  opacity: 1 !important;
+  border-left: 1px solid rgba(201, 165, 76, 0.07);
+  transform: rotate(15deg) skewY(-5deg);
+  animation: sky-slash 140s ease-in-out infinite alternate;
+}
+
+body.portfolio-dark .geometric-accent::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -9vw;
+  width: 2.2vw;
+  background: linear-gradient(180deg, rgba(150, 190, 245, 0.05) 0%, transparent 85%);
+}
+
+body.portfolio-dark.recruiter-theme .recruiter-geometric {
+  left: 32%;
+  right: auto;
+  transform: rotate(-15deg) skewY(5deg);
+  animation-name: sky-slash-r;
+}
+
+body.portfolio-dark .hero-background,
+body.portfolio-dark.recruiter-theme .recruiter-hero-background {
+  display: block !important;
+  background: linear-gradient(135deg, rgba(201, 165, 76, 0.045) 0%, rgba(30, 64, 115, 0.22) 50%, transparent 100%) !important;
+}
+
+body.portfolio-dark .ambient-glow {
+  display: none !important;
+}
+
+@keyframes sky-drift-a {
+  from { transform: rotate(-15deg) translate(0, 0) scale(1); }
+  to   { transform: rotate(-11deg) translate(-4%, 6%) scale(1.06); }
+}
+
+@keyframes sky-drift-b {
+  from { transform: rotate(25deg) translate(0, 0) scale(1); }
+  to   { transform: rotate(29deg) translate(6%, -4%) scale(1.08); }
+}
+
+@keyframes sky-slash {
+  from { transform: rotate(15deg) skewY(-5deg) translateX(0); }
+  to   { transform: rotate(17deg) skewY(-5deg) translateX(-3vw); }
+}
+
+@keyframes sky-slash-r {
+  from { transform: rotate(-15deg) skewY(5deg) translateX(0); }
+  to   { transform: rotate(-17deg) skewY(5deg) translateX(3vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.portfolio-dark .blob-1,
+  body.portfolio-dark .blob-2,
+  body.portfolio-dark .geometric-accent {
+    animation: none !important;
+  }
+}
+
+/* Row numbers and the cursor cell need room and a mouse */
+@media (max-width: 1100px), (hover: none) {
+  .sheet-rows,
+  .sheet-cursor {
+    display: none;
+  }
+
+  :root {
+    --gutter: 0px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --cell-w: 78px;
+    --cell-h: 30px;
+  }
+
+  .sheet-cols {
+    display: none;
+  }
+}
+
+/* ── Navigation: a glass band ── */
+body.portfolio-dark .navbar {
+  background-color: rgba(5, 12, 24, 0.62) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid var(--glass-edge) !important;
+  padding: 0.95rem 0 !important;
+}
+
+body.portfolio-dark .logo span {
+  color: var(--brass) !important;
+}
+
+body.portfolio-dark .nav-btn-research,
+body.portfolio-dark .nav-btn-recruiters,
+body.portfolio-dark .nav-btn-resume {
+  border-radius: var(--pane-radius) !important;
+  letter-spacing: 0.02em;
+}
+
+/* ── Typography: lighter weight, more air ── */
+body.portfolio-dark .hero h1 {
+  font-weight: 600;
+  font-size: 3.5rem;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+body.portfolio-dark .hero .highlight {
+  color: var(--brass-soft) !important;
+}
+
+body.portfolio-dark .section-header h2,
+body.portfolio-dark .contact-header h2 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+body.portfolio-dark .section-header h2::after {
+  height: 1px;
+  width: 56px;
+  background: var(--brass);
+}
+
+body.portfolio-dark .section-eyebrow,
+body.portfolio-dark .hero-eyebrow,
+body.portfolio-dark .rp-step {
+  color: var(--brass) !important;
+}
+
+body.portfolio-dark .hero-eyebrow {
+  border: none;
+  padding: 0 0 0 2.2rem;
+  position: relative;
+}
+
+body.portfolio-dark .hero-eyebrow::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.6rem;
+  height: 1px;
+  background: var(--brass);
+}
+
+/* ── Glass panes ── */
+body.portfolio-dark .experience-card,
+body.portfolio-dark .card,
+body.portfolio-dark .research-card,
+body.portfolio-dark .research-process,
+body.portfolio-dark .coverage,
+body.portfolio-dark .skills-card,
+body.portfolio-dark .education-block,
+body.portfolio-dark .analyst-card,
+body.portfolio-dark .nexus-spotlight,
+body.portfolio-dark .contact-box,
+body.portfolio-dark .hero-banner {
+  background: var(--glass-fill) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: var(--pane-radius) !important;
+  box-shadow: var(--glass-highlight), 0 24px 48px -28px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Light catching the top edge of each pane (replaces the gold top glow) */
+body.portfolio-dark .experience-card::before,
+body.portfolio-dark .card::before {
+  background: linear-gradient(90deg, transparent 0%, rgba(220, 235, 255, 0.28) 50%, transparent 100%) !important;
+  border-radius: 0 !important;
+}
+
+body.portfolio-dark .experience-card::after,
+body.portfolio-dark .card::after {
+  border-radius: var(--pane-radius) !important;
+  box-shadow: 0 0 0 1px rgba(201, 165, 76, 0.22) !important;
+}
+
+/* Minimal hover: the frame warms to brass, nothing jumps */
+body.portfolio-dark .experience-card:hover,
+body.portfolio-dark .card:hover,
+body.portfolio-dark .research-card:hover {
+  transform: none !important;
+  border-color: rgba(201, 165, 76, 0.38) !important;
+  background: linear-gradient(180deg, rgba(48, 84, 138, 0.26) 0%, rgba(12, 28, 52, 0.6) 100%) !important;
+}
+
+/* Featured work and the specialty role get a brass frame */
+body.portfolio-dark .research-card-featured,
+body.portfolio-dark .experience-card.exp-card-research {
+  border-color: rgba(201, 165, 76, 0.42) !important;
+}
+
+body.portfolio-dark .research-card-featured {
+  background:
+    linear-gradient(180deg, rgba(201, 165, 76, 0.07) 0%, transparent 38%),
+    var(--glass-fill) !important;
+}
+
+body.portfolio-dark .analyst-card::before {
+  background: var(--brass);
+  height: 1px;
+  left: 0;
+  right: 0;
+}
+
+body.portfolio-dark .research-card::before {
+  border-bottom-color: var(--glass-edge);
+}
+
+body.portfolio-dark .rc-figures,
+body.portfolio-dark .coverage-head,
+body.portfolio-dark .coverage-table th,
+body.portfolio-dark .research-process li,
+body.portfolio-dark .hero-proof,
+body.portfolio-dark .hero-proof > div {
+  border-color: var(--glass-edge) !important;
+}
+
+body.portfolio-dark .coverage-table th {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+body.portfolio-dark .hero-proof dt {
+  color: var(--brass-soft);
+  font-weight: 600;
+}
+
+/* ── Hero facade: a column of lit glass panes behind the portrait ── */
+body.portfolio-dark .hero-image {
+  position: relative;
+}
+
+body.portfolio-dark .hero-image::before {
+  content: '';
+  position: absolute;
+  top: -56px;
+  bottom: -56px;
+  right: -24px;
+  width: 380px;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    linear-gradient(112deg, transparent 20%, rgba(150, 190, 245, 0.10) 45%, transparent 62%),
+    repeating-linear-gradient(90deg, rgba(190, 215, 250, 0.10) 0 1px, transparent 1px 76px),
+    repeating-linear-gradient(0deg, rgba(190, 215, 250, 0.07) 0 1px, transparent 1px 96px),
+    linear-gradient(180deg, rgba(30, 62, 110, 0.35) 0%, rgba(8, 20, 38, 0.1) 100%);
+  border-left: 1px solid rgba(201, 165, 76, 0.28);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 78%, transparent 100%);
+}
+
+/* ── Dividers: a single brass hairline ── */
+body.portfolio-dark .hairline-diamond {
+  display: none;
+}
+
+.hairline-divider::before,
+.hairline-divider::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(201, 165, 76, 0.45) 50%, transparent 100%) !important;
+}
+
+.hairline-divider::after {
+  display: none;
+}
+
+/* ── Buttons: flat brass, square corners ── */
+body.portfolio-dark .btn,
+body.portfolio-dark .btn-premium,
+body.portfolio-dark .card-toggle-btn,
+body.portfolio-dark .btn-view-more,
+body.portfolio-dark .filter-btn,
+body.portfolio-dark .project-link,
+body.portfolio-dark .nexus-cta {
+  border-radius: var(--pane-radius) !important;
+}
+
+body.portfolio-dark .btn-gold {
+  background: var(--brass) !important;
+  border-color: var(--brass) !important;
+  color: #07111F !important;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: none !important;
+}
+
+body.portfolio-dark .btn-gold:hover {
+  background: var(--brass-soft) !important;
+  border-color: var(--brass-soft) !important;
+}
+
+body.portfolio-dark .btn-outline {
+  background: transparent !important;
+  border: 1px solid rgba(201, 165, 76, 0.6) !important;
+  color: var(--brass-soft) !important;
+}
+
+body.portfolio-dark .btn-outline:hover {
+  background: rgba(201, 165, 76, 0.1) !important;
+  color: #FFFFFF !important;
+}
+
+/* Tags read as engraved plates, not pills */
+body.portfolio-dark .tag,
+body.portfolio-dark .tech-stack span,
+body.portfolio-dark .skill-pill {
+  border-radius: 2px !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  border: 1px solid var(--glass-edge) !important;
+}
+
+body.portfolio-dark .filter-btn.active {
+  background: var(--brass) !important;
+  border-color: var(--brass) !important;
+  color: #07111F !important;
+}
+
+/* ── Contact: the lobby pane ── */
+body.portfolio-dark #contact {
+  background: var(--glass-fill) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(201, 165, 76, 0.3) !important;
+  border-radius: var(--pane-radius) !important;
+  box-shadow: var(--glass-highlight), 0 30px 60px -30px rgba(0, 0, 0, 0.9) !important;
+}
+
+body.portfolio-dark #contact::before {
+  background: var(--brass) !important;
+  height: 1px;
+}
+
+body.portfolio-dark footer {
+  background: transparent !important;
+  border-top: 1px solid var(--glass-edge) !important;
+}
+
+/* ── Phones: lighter blur for smooth scrolling, facade sits behind the card ── */
+@media (max-width: 768px) {
+  body.portfolio-dark .experience-card,
+  body.portfolio-dark .card,
+  body.portfolio-dark .research-card,
+  body.portfolio-dark .research-process,
+  body.portfolio-dark .coverage,
+  body.portfolio-dark .skills-card,
+  body.portfolio-dark .education-block,
+  body.portfolio-dark #contact {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  body.portfolio-dark .hero h1 {
+    font-size: 2.3rem;
+  }
+
+  body.portfolio-dark .hero-image::before {
+    display: none;
+  }
+
+  body.portfolio-dark .hero-eyebrow {
+    padding-left: 0;
+  }
+
+  body.portfolio-dark .hero-eyebrow::before {
+    display: none;
+  }
+
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body.portfolio-dark .experience-card,
+  body.portfolio-dark .card,
+  body.portfolio-dark .research-card,
+  body.portfolio-dark .coverage,
+  body.portfolio-dark #contact {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #0B1A2E !important;
+  }
+}
+
+/* Recruiter page panes: match the square glass on the homepage */
+body.portfolio-dark.recruiter-theme .hero-banner,
+body.portfolio-dark.recruiter-theme .featured-report,
+body.portfolio-dark.recruiter-theme .contact-box,
+body.portfolio-dark.recruiter-theme .card,
+body.portfolio-dark.recruiter-theme .nexus-spotlight {
+  border-radius: var(--pane-radius) !important;
+  background: var(--glass-fill) !important;
+  border: 1px solid var(--glass-edge) !important;
+}
+
+body.portfolio-dark.recruiter-theme .featured-report:hover {
+  border-color: rgba(201, 165, 76, 0.38) !important;
+}
+
+body.portfolio-dark.recruiter-theme .skill-pill,
+body.portfolio-dark.recruiter-theme .hero-badge {
+  border-radius: 2px !important;
+}
+
+/* ── Spreadsheet touches ── */
+
+/* Hero eyebrow reads like a formula bar */
+body.portfolio-dark .hero-eyebrow {
+  padding-left: 2.6rem !important;
+}
+
+body.portfolio-dark .hero-eyebrow::before {
+  content: 'fx' !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  background: none !important;
+  top: 50% !important;
+  transform: translateY(-50%);
+  padding-right: 0.7rem;
+  border-right: 1px solid rgba(201, 165, 76, 0.35);
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
+  color: var(--brass-soft);
+}
+
+/* Hovered pane = selected range: brass border and the little fill handle */
+body.portfolio-dark .research-card {
+  position: relative;
+}
+
+body.portfolio-dark .experience-card::after,
+body.portfolio-dark .card::after,
+body.portfolio-dark .research-card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(201, 165, 76, 0.55);
+  border-radius: var(--pane-radius) !important;
+  box-shadow: none !important;
+  background: linear-gradient(var(--brass), var(--brass)) right -1px bottom -1px / 7px 7px no-repeat;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+body.portfolio-dark .experience-card:hover::after,
+body.portfolio-dark .card:hover::after,
+body.portfolio-dark .research-card:hover::after {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  body.portfolio-dark .hero-eyebrow {
+    padding-left: 2.4rem !important;
+  }
+
+  body.portfolio-dark .hero-eyebrow::before {
+    display: block !important;
+  }
+}
+
+/* Column-letter strip: a touch quieter */
+.sheet-cols {
+  background: rgba(5, 12, 24, 0.35);
+  border-bottom-color: rgba(180, 205, 240, 0.035);
+}
+
+.sheet-cols span {
+  color: rgba(190, 210, 240, 0.11);
+  border-left-color: rgba(180, 205, 240, 0.03);
+}
+
+.sheet-cols span.on {
+  color: rgba(201, 165, 76, 0.75);
+  background: rgba(201, 165, 76, 0.05);
+}
+
+/* ==========================================================================
+   NEXUS: THE DEAL ROOM
+   Same navy glass as the main site, set like a bank's pitch book: navy panes,
+   brass hairlines, serif titles, mono figures, an EDGAR-style filing table.
+   ========================================================================== */
+body.portfolio-dark.nexus-theme {
+  --nx-bg: transparent;
+  --nx-paper: rgba(10, 24, 44, 0.55);
+  --nx-ink: #F2F4F8;
+  --nx-ink-mid: #B4C0D2;
+  --nx-ink-light: #8494AB;
+  --nx-rule: rgba(170, 200, 240, 0.12);
+  --nx-gold: #C9A54C;
+  --nx-gold-light: rgba(201, 165, 76, 0.1);
+  --nx-buy: #4ADE80;
+  --nx-buy-bg: rgba(74, 222, 128, 0.1);
+  --nx-sell: #F87171;
+  --nx-sell-bg: rgba(248, 113, 113, 0.1);
+  --nx-hold: #8DB6F0;
+  --nx-hold-bg: rgba(141, 182, 240, 0.12);
+  --nx-watch: #F0B45A;
+  --nx-watch-bg: rgba(240, 180, 90, 0.12);
+  --nx-thesis: #C9A6F5;
+  --nx-thesis-bg: rgba(201, 166, 245, 0.12);
+  background-color: var(--sky-ink) !important;
+  color: #F2F4F8 !important;
+}
+
+/* Same night-sky facade as the main site */
+body.portfolio-dark.nexus-theme::before {
+  background-image:
+    radial-gradient(ellipse 70% 45% at 70% -5%, rgba(70, 120, 200, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 35% at 15% 0%, rgba(201, 165, 76, 0.07) 0%, transparent 60%),
+    linear-gradient(180deg, #0A1B31 0%, #071325 40%, #040A14 100%) !important;
+  z-index: -2 !important;
+}
+
+body.portfolio-dark.nexus-theme::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    linear-gradient(112deg, transparent 0%, transparent 38%, rgba(140, 180, 240, 0.045) 48%, transparent 58%, transparent 100%);
+}
+
+body.portfolio-dark.nexus-theme .navbar {
+  background-color: rgba(5, 12, 24, 0.62) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid var(--glass-edge) !important;
+}
+
+/* ── Cover page ── */
+body.portfolio-dark.nexus-theme .masthead {
+  position: relative;
+  border-radius: var(--pane-radius) !important;
+  background:
+    linear-gradient(112deg, transparent 30%, rgba(150, 190, 245, 0.06) 48%, transparent 62%),
+    var(--glass-fill) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-edge) !important;
+  border-top: 2px solid var(--brass) !important;
+  box-shadow: var(--glass-highlight), 0 30px 60px -30px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* Pitch-book double rule under the cover title block */
+body.portfolio-dark.nexus-theme .masthead::after {
+  content: '';
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 18px;
+  height: 4px;
+  border-top: 1px solid rgba(201, 165, 76, 0.45);
+  border-bottom: 1px solid rgba(201, 165, 76, 0.2);
+  pointer-events: none;
+}
+
+body.portfolio-dark.nexus-theme .brand-block h1 {
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em;
+}
+
+body.portfolio-dark.nexus-theme .brand-block .series-label,
+body.portfolio-dark.nexus-theme .masthead-meta strong {
+  color: var(--brass) !important;
+}
+
+body.portfolio-dark.nexus-theme .brand-block .tagline,
+body.portfolio-dark.nexus-theme .masthead-meta {
+  color: var(--nx-ink-mid) !important;
+}
+
+/* ── Search + filters ── */
+body.portfolio-dark.nexus-theme .search-row {
+  border-bottom-color: var(--glass-edge) !important;
+}
+
+body.portfolio-dark.nexus-theme #search-input {
+  background: rgba(10, 24, 44, 0.6) !important;
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: var(--pane-radius) !important;
+  color: #F2F4F8 !important;
+}
+
+body.portfolio-dark.nexus-theme #search-input::placeholder {
+  color: var(--nx-ink-light);
+}
+
+body.portfolio-dark.nexus-theme #search-input:focus {
+  border-color: rgba(201, 165, 76, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(201, 165, 76, 0.1) !important;
+  outline: none;
+}
+
+body.portfolio-dark.nexus-theme .search-wrapper svg {
+  color: var(--nx-ink-light) !important;
+}
+
+body.portfolio-dark.nexus-theme .filter-label {
+  color: var(--nx-ink-light) !important;
+}
+
+body.portfolio-dark.nexus-theme .filter-pill,
+body.portfolio-dark.nexus-theme .date-pill,
+body.portfolio-dark.nexus-theme .sort-select {
+  border-radius: 2px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid var(--glass-edge) !important;
+  color: var(--nx-ink-mid) !important;
+}
+
+body.portfolio-dark.nexus-theme .date-pill {
+  color-scheme: dark;
+}
+
+body.portfolio-dark.nexus-theme .sort-select option {
+  background: #0B1729;
+}
+
+body.portfolio-dark.nexus-theme .filter-pill:hover {
+  border-color: rgba(201, 165, 76, 0.5) !important;
+  color: var(--brass-soft) !important;
+}
+
+body.portfolio-dark.nexus-theme .filter-pill.active {
+  background: var(--brass) !important;
+  border-color: var(--brass) !important;
+  color: #07111F !important;
+}
+
+body.portfolio-dark.nexus-theme .filter-explanation {
+  background: rgba(201, 165, 76, 0.05) !important;
+  border-radius: 0 var(--pane-radius) var(--pane-radius) 0 !important;
+  color: var(--nx-ink-mid) !important;
+}
+
+body.portfolio-dark.nexus-theme .results-count,
+body.portfolio-dark.nexus-theme .results-count strong {
+  color: var(--nx-ink-mid) !important;
+}
+
+body.portfolio-dark.nexus-theme .results-count strong {
+  color: var(--brass-soft) !important;
+}
+
+/* ── The filing table: one glass pane ── */
+body.portfolio-dark.nexus-theme .filings-table-wrap {
+  background: var(--glass-fill) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: var(--pane-radius) !important;
+  box-shadow: var(--glass-highlight), 0 30px 60px -30px rgba(0, 0, 0, 0.9) !important;
+  overflow: hidden;
+}
+
+/* Header row: dark band, brass caps, double rule */
+body.portfolio-dark.nexus-theme .table-head {
+  background: rgba(4, 10, 20, 0.55) !important;
+  border-bottom: 3px double rgba(201, 165, 76, 0.45) !important;
+}
+
+body.portfolio-dark.nexus-theme .table-head .th,
+body.portfolio-dark.nexus-theme .table-head span {
+  color: var(--brass) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+}
+
+body.portfolio-dark.nexus-theme #filings-list > li {
+  border-bottom: 1px solid rgba(170, 200, 240, 0.08) !important;
+}
+
+body.portfolio-dark.nexus-theme .filing-row {
+  background: transparent !important;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.portfolio-dark.nexus-theme #filings-list > li:nth-child(even) .filing-row {
+  background: rgba(255, 255, 255, 0.015) !important;
+}
+
+body.portfolio-dark.nexus-theme .filing-row:hover {
+  background: rgba(201, 165, 76, 0.05) !important;
+  box-shadow: inset 2px 0 0 var(--brass);
+}
+
+body.portfolio-dark.nexus-theme .filing-row h3,
+body.portfolio-dark.nexus-theme .col-title h3 {
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+body.portfolio-dark.nexus-theme .filing-row:hover h3 {
+  color: var(--brass-soft) !important;
+}
+
+body.portfolio-dark.nexus-theme .filing-row .col-title .subtitle {
+  color: var(--nx-ink-mid) !important;
+}
+
+body.portfolio-dark.nexus-theme .filing-row .col-date,
+body.portfolio-dark.nexus-theme .col-date {
+  color: var(--nx-ink-light) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+body.portfolio-dark.nexus-theme .filing-row .col-ticker,
+body.portfolio-dark.nexus-theme .col-ticker {
+  color: var(--brass-soft) !important;
+}
+
+body.portfolio-dark.nexus-theme .filing-row .col-ticker .exchange,
+body.portfolio-dark.nexus-theme .exchange {
+  color: var(--nx-ink-light) !important;
+}
+
+body.portfolio-dark.nexus-theme .rating-badge {
+  border-radius: 2px !important;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+body.portfolio-dark.nexus-theme .rating-COMMENTARY {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #B4C0D2 !important;
+}
+
+body.portfolio-dark.nexus-theme .type-badge {
+  border-radius: 2px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid var(--glass-edge) !important;
+  color: var(--nx-ink-mid) !important;
+}
+
+body.portfolio-dark.nexus-theme .view-link {
+  border-radius: 2px !important;
+  background: transparent !important;
+  border: 1px solid rgba(201, 165, 76, 0.5) !important;
+  color: var(--brass-soft) !important;
+}
+
+body.portfolio-dark.nexus-theme .view-link:hover {
+  background: var(--brass) !important;
+  border-color: var(--brass) !important;
+  color: #07111F !important;
+}
+
+/* Expanded summary */
+body.portfolio-dark.nexus-theme .filing-detail {
+  background: rgba(4, 10, 20, 0.35) !important;
+}
+
+body.portfolio-dark.nexus-theme .detail-inner p {
+  color: #D3DBE7 !important;
+}
+
+body.portfolio-dark.nexus-theme .detail-meta {
+  border-color: var(--glass-edge) !important;
+}
+
+body.portfolio-dark.nexus-theme .detail-meta-item {
+  color: var(--nx-ink-light) !important;
+}
+
+body.portfolio-dark.nexus-theme .detail-meta-item strong {
+  color: #F2F4F8 !important;
+}
+
+body.portfolio-dark.nexus-theme #no-results h3 {
+  color: #F2F4F8 !important;
+}
+
+body.portfolio-dark.nexus-theme #no-results p,
+body.portfolio-dark.nexus-theme #no-results .icon {
+  color: var(--nx-ink-light) !important;
+}
+
+/* About strip: a disclosure page */
+body.portfolio-dark.nexus-theme .about-strip {
+  background: var(--glass-fill) !important;
+  border: 1px solid var(--glass-edge) !important;
+  border-left: 2px solid var(--brass) !important;
+  border-radius: 0 var(--pane-radius) var(--pane-radius) 0 !important;
+  box-shadow: var(--glass-highlight) !important;
+}
+
+body.portfolio-dark.nexus-theme .about-strip .label {
+  color: var(--brass) !important;
+}
+
+body.portfolio-dark.nexus-theme .about-strip p {
+  color: var(--nx-ink-mid) !important;
+}
+
+body.portfolio-dark.nexus-theme .about-strip .disclaimer {
+  color: var(--nx-ink-light) !important;
+}
+
+@media (max-width: 768px) {
+  body.portfolio-dark.nexus-theme .masthead::after {
+    left: 20px;
+    right: 20px;
+    bottom: 12px;
+  }
+
+  body.portfolio-dark.nexus-theme .masthead-meta {
+    border-top-color: var(--glass-edge) !important;
+  }
+}
+
+/* ==========================================================================
+   CONTACT: THE CLOSING PAGE
+   Left: the invitation, with three pre-addressed emails.
+   Right: an "Analyst Contact" block, like the last page of a sell-side report.
+   ========================================================================== */
+body.portfolio-dark #contact {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  margin: 0 !important;
+  padding: 96px 0 72px !important;
+  border-radius: 0 !important;
+}
+
+body.portfolio-dark #contact::before {
+  display: none !important;
+}
+
+body.portfolio-dark .contact-pane {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: stretch;
+  padding: 56px;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-edge);
+  border-top: 2px solid var(--brass);
+  border-radius: var(--pane-radius);
+  box-shadow: var(--glass-highlight), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+}
+
+/* pitch-book double rule along the bottom edge */
+body.portfolio-dark .contact-pane::after {
+  content: '';
+  position: absolute;
+  left: 56px;
+  right: 56px;
+  bottom: 18px;
+  height: 4px;
+  border-top: 1px solid rgba(201, 165, 76, 0.35);
+  border-bottom: 1px solid rgba(201, 165, 76, 0.18);
+  pointer-events: none;
+}
+
+body.portfolio-dark .contact-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin-bottom: 18px;
+}
+
+body.portfolio-dark .contact-pitch h2 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 2.6rem;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: #fff !important;
+  margin: 0 0 18px;
+  text-align: left;
+}
+
+body.portfolio-dark .contact-pitch h2 .highlight {
+  color: var(--brass-soft);
+}
+
+body.portfolio-dark .contact-pitch > p {
+  color: #B4C0D2;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  max-width: 520px;
+  margin: 0 0 32px;
+  text-align: left;
+}
+
+body.portfolio-dark .contact-pitch > p.intent-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8494AB;
+  margin: 0 0 12px;
+}
+
+body.portfolio-dark .contact-intents {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--glass-edge);
+}
+
+body.portfolio-dark .intent {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px 16px 0;
+  border-bottom: 1px solid var(--glass-edge);
+  color: #E6ECF5;
+  text-decoration: none;
+  position: relative;
+  transition: background 0.25s ease, padding 0.25s ease;
+}
+
+body.portfolio-dark .intent::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--brass);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.25s ease;
+}
+
+body.portfolio-dark .intent:hover,
+body.portfolio-dark .intent:focus-visible {
+  background: linear-gradient(90deg, rgba(201, 165, 76, 0.08), transparent 80%);
+  padding-left: 12px;
+  outline: none;
+}
+
+body.portfolio-dark .intent:hover::before,
+body.portfolio-dark .intent:focus-visible::before {
+  transform: scaleY(1);
+}
+
+body.portfolio-dark .intent-num {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--brass);
+  letter-spacing: 0.05em;
+}
+
+body.portfolio-dark .intent-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+body.portfolio-dark .intent-text strong {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.15rem;
+  color: #fff;
+}
+
+body.portfolio-dark .intent-text em {
+  font-style: normal;
+  font-size: 0.86rem;
+  color: #8494AB;
+}
+
+body.portfolio-dark .intent-arrow {
+  font-size: 1.1rem;
+  color: var(--brass);
+  opacity: 0.5;
+  transform: translateX(-4px);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+body.portfolio-dark .intent:hover .intent-arrow,
+body.portfolio-dark .intent:focus-visible .intent-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Analyst contact block */
+body.portfolio-dark .analyst-contact {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 28px 24px;
+  background: rgba(5, 12, 24, 0.45);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--pane-radius);
+  align-self: start;
+}
+
+body.portfolio-dark .acx-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 3px double rgba(201, 165, 76, 0.55);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+body.portfolio-dark .acx-tag {
+  color: #8494AB;
+  letter-spacing: 0.1em;
+}
+
+body.portfolio-dark .acx-list {
+  margin: 6px 0 0;
+}
+
+body.portfolio-dark .acx-list > div {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(170, 200, 240, 0.08);
+}
+
+body.portfolio-dark .acx-list dt {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8494AB;
+  padding-top: 2px;
+}
+
+body.portfolio-dark .acx-list dd {
+  margin: 0;
+  color: #E6ECF5;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+
+body.portfolio-dark .acx-email {
+  display: flex;
+  align-items: stretch;
+  margin-top: 22px;
+  border: 1px solid rgba(201, 165, 76, 0.45);
+  border-radius: var(--pane-radius);
+}
+
+body.portfolio-dark .acx-email a {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--brass-soft);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+body.portfolio-dark .acx-email a:hover {
+  color: #fff;
+  background: rgba(201, 165, 76, 0.08);
+}
+
+body.portfolio-dark .acx-copy {
+  flex: 0 0 auto;
+  min-width: 78px;
+  padding: 0 14px;
+  background: var(--brass);
+  color: #07111F;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+body.portfolio-dark .acx-copy:hover {
+  background: var(--brass-soft);
+}
+
+body.portfolio-dark .acx-copy.copied {
+  background: #4ADE80;
+}
+
+body.portfolio-dark .acx-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+body.portfolio-dark .acx-links a,
+body.portfolio-dark .acx-links button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 12px;
+  background: transparent;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--pane-radius);
+  color: #D3DBE7;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+body.portfolio-dark .acx-links a:hover,
+body.portfolio-dark .acx-links button:hover {
+  border-color: var(--brass);
+  color: var(--brass-soft);
+}
+
+@media (max-width: 960px) {
+  body.portfolio-dark .contact-pane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: 44px 36px 52px;
+  }
+  body.portfolio-dark .contact-pane::after {
+    left: 36px;
+    right: 36px;
+  }
+}
+
+@media (max-width: 768px) {
+  body.portfolio-dark #contact {
+    padding: 56px 0 48px !important;
+  }
+  body.portfolio-dark #contact > .container {
+    padding: 0 20px !important;
+  }
+  body.portfolio-dark .contact-pane {
+    padding: 32px 20px 44px;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  body.portfolio-dark .contact-pane::after {
+    left: 20px;
+    right: 20px;
+    bottom: 16px;
+  }
+  body.portfolio-dark .contact-pitch h2 {
+    font-size: 2rem;
+  }
+  body.portfolio-dark .intent {
+    grid-template-columns: 34px 1fr auto;
+  }
+  body.portfolio-dark .analyst-contact {
+    padding: 22px 18px 18px;
+  }
+  body.portfolio-dark .acx-list > div {
+    grid-template-columns: 74px 1fr;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body.portfolio-dark .contact-pane {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #0B1A2E;
+  }
+}
+
+/* ==========================================================================
+   THE SKYLINE: the last thing on every page.
+   A hairline city sits on the footer rule; its windows come on as you
+   arrive, and now and then one goes off or on, like a late night downtown.
+   ========================================================================== */
+body.portfolio-dark .skyline {
+  position: relative;
+  width: 100%;
+  max-width: 1200px;
+  height: 150px;
+  margin: 40px auto 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+body.portfolio-dark .skyline svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+body.portfolio-dark .skyline .bldg {
+  fill: url(#skyline-fill);
+  stroke: rgba(201, 165, 76, 0.28);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+body.portfolio-dark .skyline .win {
+  fill: rgba(170, 200, 240, 0.07);
+  transition: fill 1.2s ease;
+}
+
+body.portfolio-dark .skyline .win.lit {
+  fill: rgba(226, 200, 135, 0.85);
+}
+
+body.portfolio-dark .skyline .beacon {
+  fill: #E2C887;
+  opacity: 0;
+}
+
+body.portfolio-dark .skyline.on .beacon {
+  animation: sky-beacon 4.5s ease-in-out infinite;
+}
+
+@keyframes sky-beacon {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.95; }
+}
+
+body.portfolio-dark .skyline + footer {
+  border-top-color: rgba(201, 165, 76, 0.3) !important;
+}
+
+@media (max-width: 768px) {
+  body.portfolio-dark .skyline {
+    height: 96px;
+    margin-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.portfolio-dark .skyline .win { transition: none; }
+  body.portfolio-dark .skyline.on .beacon { animation: none; opacity: 0.8; }
+}
+
+/* Recruiters: the same Analyst Contact block, in the side column */
+body.portfolio-dark .analyst-contact.acx-side {
+  margin-top: 32px;
+  padding: 26px 24px 22px;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border-top: 2px solid var(--brass);
+  box-shadow: var(--glass-highlight), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+  text-align: left;
+}
+
+body.portfolio-dark .acx-primary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 22px;
+  padding: 13px 16px;
+  background: var(--brass);
+  color: #07111F;
+  border-radius: var(--pane-radius);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+body.portfolio-dark .acx-primary:hover {
+  background: var(--brass-soft);
+}
+
+body.portfolio-dark .acx-primary span:last-child {
+  transition: transform 0.2s ease;
+}
+
+body.portfolio-dark .acx-primary:hover span:last-child {
+  transform: translateX(3px);
+}
+
+body.portfolio-dark .acx-note {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: #8494AB;
+}
+
+body.portfolio-dark .acx-side .acx-email {
+  margin-top: 16px;
+}
+
+body.portfolio-dark .acx-side .acx-email a {
+  font-size: 0.78rem;
+}
+
+/* ==========================================================================
+   RESEARCH: THE METHOD, AND ONE CALL SCORED AGAINST IT
+   ========================================================================== */
+body.portfolio-dark .method {
+  max-width: 880px;
+  margin: 0 auto 56px;
+  text-align: center;
+}
+
+body.portfolio-dark .method-statement {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 1.85rem;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: #F2F4F8;
+  margin: 0 0 20px;
+}
+
+body.portfolio-dark .method-statement .highlight {
+  color: var(--brass-soft);
+}
+
+body.portfolio-dark .method-sub {
+  max-width: 640px;
+  margin: 0 auto;
+  color: #B4C0D2;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+body.portfolio-dark .method::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 1px;
+  margin: 32px auto 0;
+  background: var(--brass);
+}
+
+body.portfolio-dark .scored-call {
+  position: relative;
+  margin: 0 0 32px;
+  padding: 36px 40px 40px;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(201, 165, 76, 0.32);
+  border-top: 2px solid var(--brass);
+  border-radius: var(--pane-radius);
+  box-shadow: var(--glass-highlight), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+}
+
+body.portfolio-dark .sc-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-bottom: 14px;
+  border-bottom: 3px double rgba(201, 165, 76, 0.5);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+body.portfolio-dark .sc-kicker { color: var(--brass); }
+body.portfolio-dark .sc-dates { color: #8494AB; letter-spacing: 0.08em; }
+
+body.portfolio-dark .scored-call h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 2rem;
+  line-height: 1.2;
+  color: #fff;
+  margin: 24px 0 28px;
+}
+
+body.portfolio-dark .sc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 48px;
+}
+
+body.portfolio-dark .sc-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--glass-edge);
+}
+
+body.portfolio-dark .sc-steps li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+body.portfolio-dark .sc-num {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--brass);
+  padding-top: 3px;
+}
+
+body.portfolio-dark .sc-steps strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+body.portfolio-dark .sc-steps p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #B4C0D2;
+}
+
+body.portfolio-dark .sc-verdict {
+  color: var(--brass-soft);
+  font-weight: 600;
+}
+
+body.portfolio-dark .sc-result {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+body.portfolio-dark .sc-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+body.portfolio-dark .sc-hero-num {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 4.2rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--brass-soft);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+body.portfolio-dark .sc-hero-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #E6ECF5;
+}
+
+body.portfolio-dark .sc-hero-sub {
+  font-size: 0.88rem;
+  color: #8494AB;
+}
+
+/* The chart: three bars on one 0-32% scale, target marked */
+body.portfolio-dark .sc-chart {
+  margin: 0;
+}
+
+body.portfolio-dark .sc-chart figcaption {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8494AB;
+  margin-bottom: 30px;
+}
+
+body.portfolio-dark .sc-plot {
+  --nameW: 150px;
+  --valW: 56px;
+  --gap: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+body.portfolio-dark .sc-target {
+  position: absolute;
+  top: -14px;
+  bottom: -6px;
+  left: calc(var(--nameW) + var(--gap) + (100% - var(--nameW) - var(--valW) - 2 * var(--gap)) * var(--v) / var(--max));
+  border-left: 1px dashed rgba(226, 200, 135, 0.6);
+  pointer-events: none;
+}
+
+body.portfolio-dark .sc-target span {
+  position: absolute;
+  top: -16px;
+  right: 6px;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #D3DBE7;
+}
+
+body.portfolio-dark .sc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--nameW) 1fr var(--valW);
+  gap: var(--gap);
+  align-items: center;
+  min-height: 34px;
+  outline: none;
+  border-radius: 2px;
+}
+
+body.portfolio-dark .sc-name {
+  font-size: 0.86rem;
+  color: #D3DBE7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.portfolio-dark .sc-row.is-call .sc-name {
+  color: #fff;
+  font-weight: 600;
+}
+
+body.portfolio-dark .sc-track {
+  position: relative;
+  height: 10px;
+  background: rgba(170, 200, 240, 0.06);
+}
+
+body.portfolio-dark .sc-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% * var(--v) / var(--max));
+  background: rgba(180, 192, 210, 0.42);
+  border-radius: 0 4px 4px 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.portfolio-dark .sc-row.is-call .sc-fill {
+  background: var(--brass);
+}
+
+body.portfolio-dark .scored-call.active .sc-fill { transform: scaleX(1); }
+body.portfolio-dark .scored-call.active .sc-row:nth-child(3) .sc-fill { transition-delay: 0.15s; }
+body.portfolio-dark .scored-call.active .sc-row:nth-child(4) .sc-fill { transition-delay: 0.3s; }
+
+body.portfolio-dark .sc-val {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: #E6ECF5;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+body.portfolio-dark .sc-row:hover .sc-track,
+body.portfolio-dark .sc-row:focus-visible .sc-track {
+  background: rgba(170, 200, 240, 0.12);
+}
+
+body.portfolio-dark .sc-row[data-tip]:hover::after,
+body.portfolio-dark .sc-row[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 2;
+  padding: 6px 10px;
+  background: #07111F;
+  border: 1px solid rgba(201, 165, 76, 0.45);
+  border-radius: var(--pane-radius);
+  font-size: 0.78rem;
+  color: #F2F4F8;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+body.portfolio-dark .sc-note {
+  margin: 14px 0 0;
+  font-size: 0.78rem;
+  color: #8494AB;
+}
+
+body.portfolio-dark .sc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+}
+
+body.portfolio-dark .sc-links a {
+  padding: 10px 16px;
+  border: 1px solid rgba(201, 165, 76, 0.5);
+  border-radius: var(--pane-radius);
+  color: var(--brass-soft);
+  font-size: 0.88rem;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+body.portfolio-dark .sc-links a:first-child {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #07111F;
+  font-weight: 600;
+}
+
+body.portfolio-dark .sc-links a:hover {
+  background: rgba(201, 165, 76, 0.12);
+  color: #fff;
+}
+
+body.portfolio-dark .sc-links a:first-child:hover {
+  background: var(--brass-soft);
+  color: #07111F;
+}
+
+/* Two remaining cards sit side by side */
+body.portfolio-dark .research-grid.research-grid-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (max-width: 992px) {
+  body.portfolio-dark .sc-body { grid-template-columns: 1fr; gap: 36px; }
+  body.portfolio-dark .research-grid.research-grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  body.portfolio-dark .method { margin-bottom: 40px; }
+  body.portfolio-dark .method-statement { font-size: 1.4rem; }
+  body.portfolio-dark .scored-call {
+    padding: 26px 20px 28px;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  body.portfolio-dark .scored-call h3 { font-size: 1.55rem; margin: 18px 0 20px; }
+  body.portfolio-dark .sc-steps li { grid-template-columns: 32px 1fr; }
+  body.portfolio-dark .sc-hero-num { font-size: 3.4rem; }
+  body.portfolio-dark .sc-plot { --nameW: 112px; --valW: 50px; --gap: 10px; }
+  body.portfolio-dark .sc-name { font-size: 0.78rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.portfolio-dark .sc-fill { transition: none; transform: scaleX(1); }
+}
+
+/* ── The ghost analyst: a formula typed into an empty background cell ── */
+body.portfolio-dark .sheet-typer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cell-w);
+  height: var(--cell-h);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: visible;
+  color: rgba(190, 210, 240, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+body.portfolio-dark .sheet-typer.on {
+  opacity: 1;
+}
+
+body.portfolio-dark .sheet-typer.editing {
+  border-color: rgba(201, 165, 76, 0.4);
+  color: rgba(226, 200, 135, 0.6);
+}
+
+body.portfolio-dark .sheet-typer.err {
+  color: rgba(240, 180, 90, 0.55);
+}
+
+body.portfolio-dark .sheet-typer .st-caret {
+  display: none;
+  width: 1px;
+  height: 13px;
+  margin-left: 1px;
+  background: rgba(226, 200, 135, 0.7);
+  animation: st-blink 1s steps(1) infinite;
+}
+
+body.portfolio-dark .sheet-typer.editing .st-caret {
+  display: inline-block;
+}
+
+@keyframes st-blink {
+  50% { opacity: 0; }
+}
+
+@media (max-width: 1100px), (hover: none) {
+  body.portfolio-dark .sheet-typer { display: none; }
+}
+
+/* Contact on phones: never wider than the screen, fewer nested boxes */
+body.portfolio-dark .contact-pitch,
+body.portfolio-dark .analyst-contact,
+body.portfolio-dark .acx-email {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  body.portfolio-dark .contact-pane {
+    padding: 28px 18px 40px;
+    gap: 32px;
+  }
+  body.portfolio-dark .contact-pane::after {
+    left: 18px;
+    right: 18px;
+  }
+  body.portfolio-dark .contact-pitch h2 {
+    font-size: 1.8rem;
+  }
+  body.portfolio-dark .contact-pitch > p {
+    font-size: 0.96rem;
+    margin-bottom: 26px;
+  }
+  body.portfolio-dark .intent {
+    grid-template-columns: 28px minmax(0, 1fr) 18px;
+    gap: 10px;
+    padding: 14px 4px 14px 0;
+  }
+  body.portfolio-dark .intent:hover,
+  body.portfolio-dark .intent:focus-visible {
+    padding-left: 0;
+  }
+  body.portfolio-dark .intent-text strong {
+    font-size: 1.05rem;
+  }
+  body.portfolio-dark .intent-text em {
+    font-size: 0.82rem;
+  }
+  body.portfolio-dark .intent-arrow {
+    opacity: 0.8;
+    transform: none;
+  }
+  /* the analyst block sits flat inside the pane instead of a box in a box */
+  body.portfolio-dark .analyst-contact {
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  body.portfolio-dark .acx-list > div {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  body.portfolio-dark .acx-email a {
+    font-size: 0.76rem;
+    padding: 12px 10px;
+  }
+  body.portfolio-dark .acx-copy {
+    min-width: 64px;
+    padding: 0 10px;
+  }
+  body.portfolio-dark .acx-links a,
+  body.portfolio-dark .acx-links button {
+    min-height: 44px;
+  }
+}
+
+/* Smallest phones: the email gets its own line, Copy sits under it */
+@media (max-width: 360px) {
+  body.portfolio-dark .acx-email {
+    flex-direction: column;
+  }
+  body.portfolio-dark .acx-copy {
+    min-height: 40px;
+  }
+}
+
+/* ── Job-search signal: one quiet line under the intro ── */
+body.portfolio-dark .hero-content p.hero-status,
+body.portfolio-dark .hero-banner p.hero-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0 0 1.75rem;
+  padding: 8px 14px;
+  border: 1px solid rgba(201, 165, 76, 0.45);
+  border-radius: var(--pane-radius);
+  background: rgba(201, 165, 76, 0.06);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #E6ECF5 !important;
+  text-align: left;
+}
+
+body.portfolio-dark .hero-banner p.hero-status {
+  margin: 18px 0 0;
+}
+
+body.portfolio-dark .hs-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brass-soft);
+  box-shadow: 0 0 0 3px rgba(201, 165, 76, 0.18);
+}
+
+@media (max-width: 768px) {
+  body.portfolio-dark .hero-content p.hero-status,
+  body.portfolio-dark .hero-banner p.hero-status {
+    font-size: 0.82rem;
+    padding: 8px 12px;
+  }
+}
+
+/* ── Experience ledger: one pane, one row per role, click to open ── */
+body.portfolio-dark .exp-ledger {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--pane-radius);
+  box-shadow: var(--glass-highlight), 0 24px 48px -28px rgba(0, 0, 0, 0.85);
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.exp-row { border-top: 1px solid var(--glass-edge); interpolate-size: allow-keywords; }
+.exp-row:first-child { border-top: 0; }
+
+.exp-row > summary {
+  list-style: none;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr) 9.5rem 14px;
+  gap: 0.4rem 1.75rem;
+  align-items: center;
+  padding: 1.1rem 1.5rem;
+  position: relative;
+  transition: background-color 0.2s ease;
+}
+.exp-row > summary::-webkit-details-marker { display: none; }
+.exp-row > summary:hover { background: rgba(170, 200, 240, 0.045); }
+.exp-row > summary:focus-visible { outline: 1px solid var(--brass); outline-offset: -1px; }
+
+/* Brass rule on the lead role, and on whichever row is open */
+.exp-row > summary::before {
+  content: ""; position: absolute; left: 0; top: 0.9rem; bottom: 0.9rem;
+  width: 2px; background: var(--brass); opacity: 0; transition: opacity 0.2s ease;
+}
+.exp-row-lead > summary::before, .exp-row[open] > summary::before { opacity: 1; }
+
+.exp-role { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.exp-title {
+  font-family: var(--font-heading); color: #fff; font-size: 1.08rem; line-height: 1.3;
+}
+.exp-company { font-family: var(--font-mono); color: var(--brass); font-size: 0.76rem; letter-spacing: 0.02em; }
+.exp-gist { color: #AEBBCD; font-size: 0.88rem; line-height: 1.5; min-width: 0; }
+.exp-when {
+  font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-sub, #8A9BB4);
+  text-align: right; white-space: nowrap; display: flex; flex-direction: column; gap: 0.2rem;
+}
+.exp-where { opacity: 0.75; }
+.exp-chev {
+  width: 8px; height: 8px; justify-self: end;
+  border-right: 1.5px solid var(--brass); border-bottom: 1.5px solid var(--brass);
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.25s ease;
+}
+.exp-row[open] .exp-chev { transform: rotate(-135deg) translate(-2px, -2px); }
+
+/* Smooth open/close where the browser supports it; instant elsewhere */
+.exp-row::details-content {
+  block-size: 0; overflow: hidden;
+  transition: block-size 0.3s ease, content-visibility 0.3s allow-discrete;
+}
+.exp-row[open]::details-content { block-size: auto; }
+
+.exp-detail { padding: 0.1rem 1.5rem 1.4rem; max-width: 820px; }
+.exp-detail .exp-body { margin: 0; }
+.exp-detail .exp-body > p:first-child { margin-top: 0; }
+.exp-detail .tech-stack { margin-top: 0.9rem; }
+
+@media (max-width: 860px) {
+  .exp-row > summary {
+    grid-template-columns: minmax(0, 1fr) 14px;
+    padding: 1rem 1.1rem;
+  }
+  .exp-role { grid-column: 1; grid-row: 1; }
+  .exp-chev { grid-column: 2; grid-row: 1; align-self: start; margin-top: 0.45rem; }
+  .exp-gist { grid-column: 1 / -1; grid-row: 2; font-size: 0.85rem; }
+  .exp-when { grid-column: 1 / -1; grid-row: 3; flex-direction: row; gap: 0.6rem; text-align: left; white-space: normal; }
+  .exp-where::before { content: "· "; }
+  .exp-detail { padding: 0 1.1rem 1.2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-row::details-content, .exp-chev { transition: none; }
+}
+
+/* ── Competitions as deal tombstones: centered, quiet, placement leads ── */
+.tombstones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+body.portfolio-dark .tombstone {
+  position: relative;
+  text-align: center;
+  padding: 2.4rem 2rem 2rem;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--pane-radius);
+  box-shadow: var(--glass-highlight), 0 24px 48px -28px rgba(0, 0, 0, 0.85);
+  display: flex; flex-direction: column; align-items: center;
+  transition: border-color 0.25s ease;
+}
+/* Inner hairline frame, like a printed tombstone */
+body.portfolio-dark .tombstone::after {
+  content: ""; position: absolute; inset: 7px;
+  border: 1px solid rgba(201, 165, 76, 0.16);
+  pointer-events: none;
+}
+body.portfolio-dark .tombstone:hover { border-color: rgba(201, 165, 76, 0.38); }
+
+.tombstone p { margin: 0; }
+body.portfolio-dark .ts-sponsor {
+  font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--text-sub, #94A3B8) !important;
+}
+.ts-sponsor span { color: var(--brass) !important; margin: 0 0.25em; }
+body.portfolio-dark .ts-place {
+  font-family: var(--font-heading); color: var(--brass) !important;
+  font-size: 4.2rem; line-height: 1; margin: 1.1rem 0 0.5rem !important;
+  font-variant-numeric: lining-nums;
+}
+.ts-place sup { font-size: 0.38em; vertical-align: 1.35em; margin-left: 0.04em; font-style: italic; }
+body.portfolio-dark .ts-event { font-family: var(--font-heading); color: #fff !important; font-size: 1.15rem; line-height: 1.35; }
+.ts-rule { display: block; width: 36px; height: 1px; background: var(--brass); opacity: 0.7; margin: 1.1rem 0; }
+body.portfolio-dark .ts-work { color: #AEBBCD !important; font-size: 0.9rem; line-height: 1.6; max-width: 34ch; flex: 1; }
+body.portfolio-dark .ts-date {
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em;
+  color: var(--text-sub, #94A3B8) !important; margin-top: 1.4rem !important;
+}
+
+@media (max-width: 720px) {
+  .tombstones { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  body.portfolio-dark .tombstone { padding: 2rem 1.4rem 1.7rem; }
+  body.portfolio-dark .ts-place { font-size: 3.6rem; }
+}
+
+/* ── Phones: sheet tabs along the bottom, like an Excel workbook ── */
+.sheet-tabs { display: none; }
+.bio-more { display: none; }
+
+@media (max-width: 760px) {
+  .sheet-tabs {
+    display: block;
+    position: fixed; left: 0; right: 0; bottom: 0;
+    z-index: 950;
+    background: rgba(6, 14, 28, 0.88);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border-top: 1px solid var(--glass-edge);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    transform: translateY(110%);
+    transition: transform 0.3s ease;
+  }
+  .sheet-tabs.show { transform: none; }
+  .st-strip {
+    display: flex; gap: 2px;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    padding: 0 10px;
+    scroll-padding: 0 10px;
+  }
+  .st-strip::-webkit-scrollbar { display: none; }
+  .st-strip a {
+    flex: 0 0 auto;
+    min-height: 44px;
+    display: flex; align-items: center;
+    padding: 0 14px;
+    font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em;
+    color: var(--text-sub, #94A3B8) !important;
+    text-decoration: none;
+    border-top: 2px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+  /* The active sheet: lifted, brass edge, like the selected tab in Excel */
+  .st-strip a.on {
+    color: #fff !important;
+    background: rgba(170, 200, 240, 0.08);
+    border-top-color: var(--brass);
+  }
+  body.portfolio-dark { padding-bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Kenvue: titles stay, detail opens on tap */
+  body.portfolio-dark .sc-steps.sc-fold li { cursor: pointer; position: relative; padding-right: 24px; -webkit-tap-highlight-color: transparent; }
+  body.portfolio-dark .sc-steps.sc-fold li::after {
+    content: ""; position: absolute; right: 4px; top: 21px;
+    width: 7px; height: 7px;
+    border-right: 1.5px solid var(--brass); border-bottom: 1.5px solid var(--brass);
+    transform: rotate(45deg); transition: transform 0.25s ease;
+  }
+  body.portfolio-dark .sc-steps.sc-fold li.is-open::after { transform: rotate(-135deg); top: 24px; }
+  body.portfolio-dark .sc-steps.sc-fold strong { margin-bottom: 0; }
+  body.portfolio-dark .sc-steps.sc-fold p { display: none; }
+  body.portfolio-dark .sc-steps.sc-fold li.is-open strong { margin-bottom: 4px; }
+  body.portfolio-dark .sc-steps.sc-fold li.is-open p { display: block; }
+  body.portfolio-dark .sc-steps.sc-fold li:focus-visible { outline: 1px solid var(--brass); outline-offset: 2px; }
+
+  /* Bio: two paragraphs, then the button */
+  body.portfolio-dark .bio.is-folded p:nth-of-type(n+3) { display: none; }
+  .bio-more {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    margin: 0.2rem 0 1.6rem;
+    padding: 0.6rem 0;
+    min-height: 44px;
+    background: none; border: 0; cursor: pointer;
+    font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em;
+    color: var(--brass);
+    border-bottom: 1px solid rgba(201, 165, 76, 0.35);
+  }
+}
+
+/* Small phones: the hero column may not grow past the screen */
+@media (max-width: 760px) {
+  body.portfolio-dark .hero-container { grid-template-columns: minmax(0, 1fr) !important; }
+  body.portfolio-dark .hero-content { min-width: 0; }
+}
+@media (max-width: 360px) {
+  body.portfolio-dark .hero-eyebrow { white-space: normal !important; flex-wrap: wrap; letter-spacing: 0.08em; }
+}
+
+/* Phone menu: the sheet tabs cover this page's sections, so the menu
+   only lists places off this page. (Tablets keep the full menu: no tabs there.) */
+.nl-off { display: none; }
+@media (max-width: 760px) {
+  body.portfolio-dark .nav-links .nl-sec { display: none !important; }
+  body.portfolio-dark .nav-links.active { gap: 0 !important; background-color: #0B1525 !important; }
+  body.portfolio-dark .nav-links.active .nav-btn-group {
+    border-top: 0; padding-top: 0;
+  }
+  body.portfolio-dark .nav-links.active .nav-btn-recruiters { order: -1; }
+  body.portfolio-dark .nav-links.active .nl-off {
+    display: flex; flex-direction: column; gap: 0.25rem;
+    margin-top: 1.5rem; padding-top: 1.25rem;
+    border-top: 1px solid var(--glass-edge);
+  }
+  body.portfolio-dark .nav-links.active .nl-off a {
+    display: flex; align-items: center; min-height: 44px;
+    font-family: var(--font-mono); font-size: 0.85rem; letter-spacing: 0.04em;
+    color: var(--text-sub, #94A3B8) !important; text-decoration: none;
+  }
+  body.portfolio-dark .nav-links.active .nl-off a:hover { color: #fff !important; }
+}
+
+/* Certificates: a footnote to the degree, not a third achievement */
+body.portfolio-dark .education-block .edu-certs {
+  margin: 1.1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--glass-edge);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.7;
+  color: #8494AB !important;
+}
+body.portfolio-dark .education-block .edu-certs span {
+  color: var(--brass);
+  opacity: 0.75;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-right: 0.35em;
+}
